@@ -1,6 +1,6 @@
-import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js?v=fitt3";
-import { WARDROBE } from "./wardrobe-data.js?v=fitt3";
-import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js?v=fitt3";
+import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js?v=fitt4";
+import { WARDROBE } from "./wardrobe-data.js?v=fitt4";
+import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js?v=fitt4";
 
 /* ───────────── the pieces this closet came with ─────────────
    w/h are the cut-out's pixels, bw/ww the share of that width taken by the body (tops) or waistband (bottoms),
@@ -231,49 +231,60 @@ function draw() {
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let running = false, lastTs = 0, AC = null, lastTick = 0, handled = false;
 const mobileAudio = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-let clips = null, primed = false, clipIndex = 0;
+let gearBuffer = null, gearSource = null, gearGain = null, gearTimer = 0, decoding = false, mediaLoop = null, mediaReady = false;
+const gearBytes = fetch("./audio/gear-loop.wav?v=fitt4").then(r => r.arrayBuffer()).catch(() => null);
 function unlock() {
   handled = true; $("hint").classList.add("off"); if (!S.sound) return;
-  if (mobileAudio) {
-    try {
-      if (!clips) clips = [new Audio("./audio/tick.wav?v=fitt3"), new Audio("./audio/tick.wav?v=fitt3"), new Audio("./audio/land.wav?v=fitt3")];
-      for (const clip of clips) { clip.preload = "auto"; clip.setAttribute("playsinline", ""); }
-      if (!primed && (!navigator.userActivation || navigator.userActivation.isActive)) {
-        primed = true;
-        for (const clip of clips) {
-          const p = clip.play();
-          if (p) p.then(() => { clip.pause(); clip.currentTime = 0; }).catch(() => { primed = false; });
-        }
-      }
-    } catch (_) { primed = false; }
-    return;
-  }
   try {
     if (!AC || AC.state === "closed") AC = new (window.AudioContext || window.webkitAudioContext)();
     if (AC.state !== "running") AC.resume().catch(() => {});
-  } catch (_) { AC = null; }
+    if (!gearBuffer && !decoding) {
+      decoding = true;
+      gearBytes.then(bytes => bytes && AC.decodeAudioData(bytes)).then(buffer => { gearBuffer = buffer || null; }).catch(() => { decoding = false; });
+    }
+  } catch (_) {}
+  if (mobileAudio && !mediaReady) {
+    try {
+      if (!mediaLoop) {
+        mediaLoop = new Audio("./audio/gear-loop.wav?v=fitt4");
+        mediaLoop.loop = true; mediaLoop.preload = "auto";
+        mediaLoop.preservesPitch = false; mediaLoop.webkitPreservesPitch = false;
+      }
+      const p = mediaLoop.play();
+      if (p) p.then(() => { mediaLoop.pause(); mediaLoop.currentTime = 0; mediaReady = true; }).catch(() => {});
+    } catch (_) {}
+  }
 }
 for (const event of ["pointerup", "touchend", "click", "keydown"]) document.addEventListener(event, unlock, { capture: true, passive: true });
-function tick(w, land) {
-  if (!S.sound) return;
-  if (mobileAudio) {
-    if (!clips || !primed) return;
-    const now = performance.now();
-    if (!land && now - lastTick < 75) return;
-    if (!land) lastTick = now;
-    const clip = clips[land ? 2 : (clipIndex++ % 2)];
-    try { clip.currentTime = 0; const p = clip.play(); if (p) p.catch(() => { primed = false; }); } catch (_) {}
-    return;
+function gearAudio(speed) {
+  if (!S.sound || !Number.isFinite(speed)) speed = 0;
+  clearTimeout(gearTimer);
+  const level = Math.min(1, speed / 3);
+  const rate = Math.max(.45, Math.min(3.5, speed / 12));
+  if (AC && AC.state === "running" && gearBuffer) {
+    const t = AC.currentTime;
+    if (speed > .12 && !gearSource) {
+      gearSource = AC.createBufferSource(); gearSource.buffer = gearBuffer; gearSource.loop = true;
+      gearGain = AC.createGain(); gearGain.gain.value = 0;
+      gearSource.connect(gearGain); gearGain.connect(AC.destination); gearSource.start();
+    }
+    if (gearSource) {
+      gearSource.playbackRate.setTargetAtTime(rate, t, .07);
+      gearGain.gain.setTargetAtTime(.65 * level, t, speed > .12 ? .045 : .1);
+      if (speed <= .12) gearTimer = setTimeout(() => {
+        if (gearSource) { try { gearSource.stop(); } catch (_) {} gearSource.disconnect(); gearGain.disconnect(); gearSource = gearGain = null; }
+      }, 550);
+    }
+    if (mediaLoop && !mediaLoop.paused) mediaLoop.pause();
+  } else if (mobileAudio && mediaLoop && mediaReady) {
+    if (speed > .12) {
+      try { mediaLoop.playbackRate = Math.max(.5, Math.min(2, rate)); mediaLoop.volume = .65 * level; if (mediaLoop.paused) mediaLoop.play().catch(() => {}); } catch (_) {}
+    } else { mediaLoop.pause(); }
   }
-  if (!AC || !S.sound || AC.state !== "running") return; const t = AC.currentTime, hi = w === Wt;
-  if (!land) { if (t - lastTick < .026) return; lastTick = t; }
-  const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), len = land ? .16 : .05;
-  o.type = "square"; o.frequency.setValueAtTime(land ? (hi ? 520 : 390) : (hi ? 1900 : 1250), t); o.frequency.exponentialRampToValueAtTime(land ? (hi ? 180 : 130) : (hi ? 700 : 460), t + len * .6);
-  f.type = "bandpass"; f.frequency.value = land ? 600 : (hi ? 2400 : 1500); f.Q.value = land ? 1.2 : 3;
-  g.gain.setValueAtTime(land ? .11 : .05, t); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-  o.connect(f); f.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + len + .01);
 }
+function tick() {}
 function frame(ts) {
+  const before = [Wt.pos, Wb.pos];
   const dt = Math.min(.034, (ts - lastTs) / 1000 || .016); lastTs = ts; let live = false, landed = false;
   for (const w of [Wt, Wb]) {
     if (w.drag) live = true;
@@ -286,10 +297,11 @@ function frame(ts) {
     else { const a = 150 * (w.tgt - w.pos) - 20 * w.vel; w.vel += a * dt; w.pos += w.vel * dt; if (Math.abs(w.tgt - w.pos) < .0006 && Math.abs(w.vel) < .004) { w.pos = w.tgt; w.vel = 0; } else live = true; }
     const r = Math.round(w.pos); if (r !== w.last) { w.last = r; tick(w); if (spinning) liveCodes(); }
   }
+  gearAudio(Math.max(Math.abs(Wt.pos-before[0]), Math.abs(Wb.pos-before[1])) / Math.max(.016, dt));
   const ds = G.sepT - G.sep; if (Math.abs(ds) > .05) { G.sep += ds * Math.min(1, dt * 14); live = true; } else G.sep = G.sepT;
   draw();
   if (spinning && !Wt.spin && !Wb.spin) { spinning = false; G.sepT = 0; renderAll(); live = true; } else if (landed) liveCodes();
-  if (live) requestAnimationFrame(frame); else { running = false; rail.classList.remove("moving"); }
+  if (live) requestAnimationFrame(frame); else { running = false; gearAudio(0); rail.classList.remove("moving"); }
 }
 function kick() { if (!running) { running = true; rail.classList.add("moving"); lastTs = performance.now(); requestAnimationFrame(frame); } }
 function changed() { renderAll(); kick(); }
@@ -595,7 +607,7 @@ function renderFit() {
 async function openFit() {
   const T = curItem(Wt), B = curItem(Wb); if (!T || !B) return; sheet(""); const me = fitNow = { t: T.id, b: B.id };
   $("fit").hidden = false; $("fitFlat").hidden = true; renderFit();
-  try { fitMod = fitMod || await import("./fit.js?v=fitt3"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
+  try { fitMod = fitMod || await import("./fit.js?v=fitt4"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
   const [a, b] = await Promise.all([imgOf(T), imgOf(B)]); if (fitNow !== me) return;
   if (fitApi && a && b) { $("fitC").hidden = false; $("fHint").hidden = false; fitApi.show(T, B, a, b); }
   else {                                                   // no 3D here: lay the two pieces flat, one over the other
