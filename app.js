@@ -1,4 +1,6 @@
 import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js";
+import { WARDROBE } from "./wardrobe-data.js";
+import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js";
 
 /* ───────────── the pieces this closet came with ─────────────
    w/h are the cut-out's pixels, bw/ww the share of that width taken by the body (tops) or waistband (bottoms),
@@ -25,7 +27,8 @@ const B0 = [
   { c: "DN-01", n: "Wide jean, indigo", m: "", w: 756, h: 960, ww: .50, ax: .45, tone: "#2a3a68", L: 22, C: 21, denim: 1 },
   { c: "EZ-01", n: "Easy pant, washed navy", m: "", w: 888, h: 960, ww: .47, ax: .508, tone: "#3c3d4a", L: 23, C: 2 }
 ];
-const DEMO = [...T0.map(x => ({ ...x, k: "top" })), ...B0.map(x => ({ ...x, k: "bot" }))].map(x => ({ ...x, id: x.c, src: "img/" + x.c + ".webp", demo: true }));
+const LEGACY = [...T0.map(x => ({ ...x, k: "top" })), ...B0.map(x => ({ ...x, k: "bot" }))].map(x => ({ ...x, id: x.c, src: "img/" + x.c + ".webp", demo: true }));
+const DEMO = WARDROBE;
 const DEMO_ID = new Set(DEMO.map(x => x.id));
 
 const $ = id => document.getElementById(id);
@@ -161,7 +164,7 @@ function rebuild(focus) {
   const keep = [curItem(Wt), curItem(Wb)].map(x => x && x.id), was = [curIdx(Wt), curIdx(Wb)];
   const all = [...DEMO.filter(x => !S.hidden.includes(x.id)), ...S.own.filter(x => urls.has(x.id)).map(x => ({ ...x, src: urls.get(x.id) }))];
   TOPS = all.filter(x => x.k === "top"); BOTS = all.filter(x => x.k === "bot");
-  BY.clear(); for (const x of DEMO) BY.set(x.id, x); for (const x of S.own) BY.set(x.id, x);
+  BY.clear(); for (const x of [...LEGACY, ...DEMO]) BY.set(x.id, x); for (const x of S.own) BY.set(x.id, x);
   rail.textContent = "";
   [Wt, Wb].forEach((w, j) => {
     w.items = j ? BOTS : TOPS; w.n = w.items.length; w.els = w.items.map((it, i) => mkG(it, i, w.kind)); w.ph = w.n ? null : mkPh(w.kind);
@@ -370,6 +373,8 @@ function buildParts() {
   };
   sec("Upper wheel · " + TOPS.length + (TOPS.length === 1 ? " top" : " tops"), TOPS, "top"); sec("Lower wheel · " + BOTS.length + (BOTS.length === 1 ? " bottom" : " bottoms"), BOTS, "bot");
   setText($("tParts"), "Closet · " + (TOPS.length + BOTS.length));
+  const extras = DEMO.filter(x => x.k !== "top" && x.k !== "bot" && !S.hidden.includes(x.id));
+  if (extras.length) sec("Shoes and accessories", extras, "extra");
   const sm = $("samples"); sm.textContent = "";
   const shown = DEMO.filter(x => !S.hidden.includes(x.id)).length, link = (t, fn) => { const b = el("button", "lnk", t); b.type = "button"; b.onclick = fn; return b; };
   if (shown) sm.append("Remove what isn't yours with ×, or ", link("clear the " + shown + " pieces this closet came with", () => { S.hidden = DEMO.map(x => x.id); S.dirty = S.dirty.filter(c => !DEMO_ID.has(c)); save(); rebuild(); toast("Cleared. Add your own from a photo."); }), ".");
@@ -384,7 +389,10 @@ partsEl.addEventListener("click", e => {
     clearTimeout(askT); removePiece(x.dataset.id); return;
   }
   const w = e.target.closest(".tg"); if (w) { toggleDirty(w.dataset.id); return; }
-  const b = e.target.closest(".pr"); if (b) { unlock(); const wh = b.dataset.k === "top" ? Wt : Wb, dl = near(+b.dataset.i - curIdx(wh), wh.n); if (dl) turn(wh, dl); }
+  const b = e.target.closest(".pr"); if (b) {
+    if (b.dataset.k === "extra") { const it = DEMO.filter(x => x.k !== "top" && x.k !== "bot" && !S.hidden.includes(x.id))[+b.dataset.i]; if (it) showPiece(it); return; }
+    unlock(); const wh = b.dataset.k === "top" ? Wt : Wb, dl = near(+b.dataset.i - curIdx(wh), wh.n); if (dl) turn(wh, dl);
+  }
 });
 const weekEl = $("week");
 weekEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b && b.dataset.t) { unlock(); gotoIds(b.dataset.t, b.dataset.b); } });
@@ -439,9 +447,13 @@ function renderAll() {
   // closet list, wheel tags, header
   for (const it of [...TOPS, ...BOTS]) { const r = partRows[it.id]; if (!r) continue; const w = isDirty(it); r.li.className = (w ? "dirty " : "") + (it === T || it === B ? "on" : ""); setText(r.pw, "×" + (per[it.id] || 0)); r.w.setAttribute("aria-pressed", w); }
   for (const w of [Wt, Wb]) w.els.forEach((e, i) => { e.classList.toggle("dirty", isDirty(w.items[i])); e.classList.toggle("held", w.hold && i === curIdx(w) && !spinning); });
+  for (const it of DEMO.filter(x => x.k !== "top" && x.k !== "bot")) {
+    const r = partRows[it.id]; if (r) { r.li.classList.toggle("dirty", isDirty(it)); r.w.setAttribute("aria-pressed", isDirty(it)); }
+  }
   const lb = $("laundry"), dn = S.dirty.filter(c => BY.has(c)).length; setText(lb, "Laundry done (" + dn + ")"); lb.disabled = !dn;
   const f = $("formula"); f.textContent = ""; f.append(NT + (NT === 1 ? " top × " : " tops × ") + NB + (NB === 1 ? " bottom = " : " bottoms = ") + NT * NB + (NT * NB === 1 ? " fit · " : " fits · "), el("em", null, "spin for one"));
   if (!$("fit").hidden) renderFit();
+  updateStudio({ items: [...DEMO.filter(x => !S.hidden.includes(x.id)), ...S.own.filter(x => urls.has(x.id)).map(x => ({ ...x, src: urls.get(x.id) }))], top: T, bottom: B, dirty: S.dirty, log: S.log, spinning, held: [Wt.hold, Wb.hold] });
 }
 
 /* ───────────── actions ───────────── */
@@ -463,7 +475,7 @@ $("laundry").onclick = () => { const k = S.dirty.filter(c => BY.has(c)).length; 
 $("bSpin").onclick = spin;
 $("bWear").onclick = () => {
   unlock(); const T = curItem(Wt), B = curItem(Wb); if (!T || !B || spinning) return; const key = ymd(new Date()), v = S.log[key];
-  if (!(v && v[0] === T.id && v[1] === B.id)) { S.log[key] = [T.id, B.id]; save(); renderAll(); toast("Logged for " + fmt(new Date()) + ": " + T.c + " × " + B.c); }
+  if (!(v && v[0] === T.id && v[1] === B.id)) { S.log[key] = [T.id, B.id]; recordExtras(key); save(); renderAll(); toast("Logged for " + fmt(new Date()) + ": " + T.c + " × " + B.c); }
   openFit();
 };
 $("b3d").onclick = () => { unlock(); openFit(); };
@@ -562,11 +574,12 @@ async function openFit() {
 }
 function closeFit() { $("fit").hidden = true; fitNow = null; if (fitApi) fitApi.stop(); }
 $("fDone").onclick = closeFit;
-$("fWear").onclick = () => { if (!fitNow) return; S.log[ymd(new Date())] = [fitNow.t, fitNow.b]; save(); renderAll(); toast("Logged for " + fmt(new Date())); };
+$("fWear").onclick = () => { if (!fitNow) return; const key = ymd(new Date()); S.log[key] = [fitNow.t, fitNow.b]; recordExtras(key); save(); renderAll(); toast("Logged for " + fmt(new Date())); };
 $("fUndo").onclick = () => { delete S.log[ymd(new Date())]; save(); renderAll(); toast("Removed from today"); };
 $("fDirty").onclick = () => { if (!fitNow) return; for (const id of [fitNow.t, fitNow.b]) if (!S.dirty.includes(id)) S.dirty.push(id); save(); renderAll(); toast("Both pieces marked dirty"); };
 
 /* ───────────── start ───────────── */
+initInterface({ spin, gotoIds, openDlg, openFit, toggleDirty, removePiece, wear: () => $("bWear").click(), relayout: layout });
 rebuild();
 if (!still) { Wt.pos -= 2.4; Wb.pos -= 2.4; }
 kick();

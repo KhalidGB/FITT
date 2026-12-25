@@ -1,6 +1,8 @@
-const CACHE = 'hunting-tooth-offline-v1';
+const CACHE = 'fitt-offline-v2';
 const files = [
   './', './index.html', './app.js', './cut.js', './fit.js', './manifest.webmanifest',
+  './interface.css', './interface.js', './i18n.js', './wardrobe-data.js',
+  ...Array.from({length:22}, (_,i) => './wardrobe/fitt-'+String(i+1).padStart(2,'0')+'.png'),
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/big-shoulders-display-latin-wght-normal.woff2',
   './fonts/ibm-plex-mono-latin-400-normal.woff2',
@@ -12,7 +14,7 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(files)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hunting-tooth-offline-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => (key.startsWith('hunting-tooth-offline-') || key.startsWith('fitt-offline-')) && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;

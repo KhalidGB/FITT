@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#f1f2ee">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Hunting Tooth">
+<meta name="apple-mobile-web-app-title" content="FITT">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<title>Hunting tooth closet (Copy)</title>
+<title>FITT</title>
+<link rel="stylesheet" href="interface.css">
 <meta name="claude:search" content="A closet you spin instead of scroll. Tops ride one gear wheel and bottoms another: spin both to land on a random outfit, hold one wheel to keep a piece, or drag to choose. A colour map shows every top against every bottom, pieces can be marked dirty, and Wear today opens the outfit as a turning 3D figure. Add your own clothes from photos and the page cuts them out. Light paper, mono labels, cut-out photos. Outfit randomiser, wardrobe picker, capsule closet, slot machine for clothes.">
 <style>
 @font-face{font-family:Plex;src:url(fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
@@ -50,9 +51,11 @@ claude-header{display:flex;align-items:center;flex:none;border-bottom:1px solid 
 @media (max-width:820px){.bar{padding:0 12px;gap:10px}.mark span{display:none}.tools button{padding:0 9px}#snd,#add{display:none}}
 </style>
 <claude-header><div class="bar">
-  <div class="mark"><b>Hunting Tooth</b><span>Closet movement</span></div>
+  <div class="mark"><b>FITT</b><span>Wardrobe</span></div>
   <div class="formula" id="formula">Tops × bottoms · <em>spin for one</em></div>
   <div class="tools">
+    <button id="themeBtn" type="button">Switch theme</button>
+    <button id="langBtn" type="button" data-no-i18n>EN</button>
     <button id="add" type="button">+ Add clothes</button>
     <button id="laundry" type="button">Laundry done (0)</button>
     <button id="snd" type="button" aria-pressed="true">Sound on</button>

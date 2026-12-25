@@ -1,6 +1,6 @@
 {
-  "name": "Hunting Tooth Closet",
-  "short_name": "Hunting Tooth",
+  "name": "FITT",
+  "short_name": "FITT",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
