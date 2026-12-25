@@ -1,6 +1,6 @@
-import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js";
-import { WARDROBE } from "./wardrobe-data.js";
-import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js";
+import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js?v=fitt2";
+import { WARDROBE } from "./wardrobe-data.js?v=fitt2";
+import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js?v=fitt2";
 
 /* ───────────── the pieces this closet came with ─────────────
    w/h are the cut-out's pixels, bw/ww the share of that width taken by the body (tops) or waistband (bottoms),
@@ -562,7 +562,7 @@ function renderFit() {
 async function openFit() {
   const T = curItem(Wt), B = curItem(Wb); if (!T || !B) return; sheet(""); const me = fitNow = { t: T.id, b: B.id };
   $("fit").hidden = false; $("fitFlat").hidden = true; renderFit();
-  try { fitMod = fitMod || await import("./fit.js"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
+  try { fitMod = fitMod || await import("./fit.js?v=fitt2"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
   const [a, b] = await Promise.all([imgOf(T), imgOf(B)]); if (fitNow !== me) return;
   if (fitApi && a && b) { $("fitC").hidden = false; $("fHint").hidden = false; fitApi.show(T, B, a, b); }
   else {                                                   // no 3D here: lay the two pieces flat, one over the other

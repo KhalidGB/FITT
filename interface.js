@@ -1,4 +1,4 @@
-import { getLanguage, setLanguage, tr } from './i18n.js';
+import { getLanguage, setLanguage, tr } from './i18n.js?v=fitt2';
 
 let actions, latest, theme='gear', filter='all', query='', extra={}, extraLog={};
 const $=id=>document.getElementById(id);

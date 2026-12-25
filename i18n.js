@@ -1,4 +1,4 @@
-import { WARDROBE } from './wardrobe-data.js';
+import { WARDROBE } from './wardrobe-data.js?v=fitt2';
 
 const words = {
   'Wardrobe':'الخزانة', 'Switch theme':'تبديل الثيم', 'Gear theme':'ثيم العجلتين', 'Studio theme':'ثيم الاستوديو',

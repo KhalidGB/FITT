@@ -1,7 +1,7 @@
-const CACHE = 'fitt-offline-v2';
+const CACHE = 'fitt-offline-v3';
 const files = [
-  './', './index.html', './app.js', './cut.js', './fit.js', './manifest.webmanifest',
-  './interface.css', './interface.js', './i18n.js', './wardrobe-data.js',
+  './', './index.html', './manifest.webmanifest',
+  ...['app.js','cut.js','fit.js','interface.css','interface.js','i18n.js','wardrobe-data.js'].map(file => './'+file+'?v=fitt2'),
   ...Array.from({length:22}, (_,i) => './wardrobe/fitt-'+String(i+1).padStart(2,'0')+'.png'),
   './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/big-shoulders-display-latin-wght-normal.woff2',
