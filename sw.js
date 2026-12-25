@@ -1,9 +1,9 @@
-const CACHE = 'fitt-offline-v3';
+const CACHE = 'fitt-offline-v5';
 const files = [
   './', './index.html', './manifest.webmanifest',
-  ...['app.js','cut.js','fit.js','interface.css','interface.js','i18n.js','wardrobe-data.js'].map(file => './'+file+'?v=fitt2'),
+  ...['app.js','cut.js','fit.js','interface.css','interface.js','wardrobe-data.js','audio/tick.wav','audio/land.wav'].map(file => './'+file+'?v=fitt3'),
   ...Array.from({length:22}, (_,i) => './wardrobe/fitt-'+String(i+1).padStart(2,'0')+'.png'),
-  './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png',
+  './icons/fitt-apple.png', './icons/fitt-192.png', './icons/fitt-512.png',
   './fonts/big-shoulders-display-latin-wght-normal.woff2',
   './fonts/ibm-plex-mono-latin-400-normal.woff2',
   './fonts/ibm-plex-mono-latin-500-normal.woff2',

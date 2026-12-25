@@ -1,6 +1,6 @@
-import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js?v=fitt2";
-import { WARDROBE } from "./wardrobe-data.js?v=fitt2";
-import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js?v=fitt2";
+import { loadImage, cutout, measure, toBlob, split, join } from "./cut.js?v=fitt3";
+import { WARDROBE } from "./wardrobe-data.js?v=fitt3";
+import { initInterface, updateStudio, showPiece, recordExtras } from "./interface.js?v=fitt3";
 
 /* ───────────── the pieces this closet came with ─────────────
    w/h are the cut-out's pixels, bw/ww the share of that width taken by the body (tops) or waistband (bottoms),
@@ -230,8 +230,41 @@ function draw() {
 /* ───────────── motion: a spring per wheel, a run-down when spun, a click per tooth ───────────── */
 const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
 let running = false, lastTs = 0, AC = null, lastTick = 0, handled = false;
-function unlock() { handled = true; $("hint").classList.add("off"); if (AC || !S.sound) return; try { AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume(); } catch (e) { AC = null; } }
+const mobileAudio = /iPad|iPhone|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+let clips = null, primed = false, clipIndex = 0;
+function unlock() {
+  handled = true; $("hint").classList.add("off"); if (!S.sound) return;
+  if (mobileAudio) {
+    try {
+      if (!clips) clips = [new Audio("./audio/tick.wav?v=fitt3"), new Audio("./audio/tick.wav?v=fitt3"), new Audio("./audio/land.wav?v=fitt3")];
+      for (const clip of clips) { clip.preload = "auto"; clip.setAttribute("playsinline", ""); }
+      if (!primed && (!navigator.userActivation || navigator.userActivation.isActive)) {
+        primed = true;
+        for (const clip of clips) {
+          const p = clip.play();
+          if (p) p.then(() => { clip.pause(); clip.currentTime = 0; }).catch(() => { primed = false; });
+        }
+      }
+    } catch (_) { primed = false; }
+    return;
+  }
+  try {
+    if (!AC || AC.state === "closed") AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state !== "running") AC.resume().catch(() => {});
+  } catch (_) { AC = null; }
+}
+for (const event of ["pointerup", "touchend", "click", "keydown"]) document.addEventListener(event, unlock, { capture: true, passive: true });
 function tick(w, land) {
+  if (!S.sound) return;
+  if (mobileAudio) {
+    if (!clips || !primed) return;
+    const now = performance.now();
+    if (!land && now - lastTick < 75) return;
+    if (!land) lastTick = now;
+    const clip = clips[land ? 2 : (clipIndex++ % 2)];
+    try { clip.currentTime = 0; const p = clip.play(); if (p) p.catch(() => { primed = false; }); } catch (_) {}
+    return;
+  }
   if (!AC || !S.sound || AC.state !== "running") return; const t = AC.currentTime, hi = w === Wt;
   if (!land) { if (t - lastTick < .026) return; lastTick = t; }
   const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), len = land ? .16 : .05;
@@ -562,7 +595,7 @@ function renderFit() {
 async function openFit() {
   const T = curItem(Wt), B = curItem(Wb); if (!T || !B) return; sheet(""); const me = fitNow = { t: T.id, b: B.id };
   $("fit").hidden = false; $("fitFlat").hidden = true; renderFit();
-  try { fitMod = fitMod || await import("./fit.js?v=fitt2"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
+  try { fitMod = fitMod || await import("./fit.js?v=fitt3"); fitApi = fitApi || fitMod.createFit($("fitC"), { still, OV }); } catch (e) { fitApi = null; }
   const [a, b] = await Promise.all([imgOf(T), imgOf(B)]); if (fitNow !== me) return;
   if (fitApi && a && b) { $("fitC").hidden = false; $("fHint").hidden = false; fitApi.show(T, B, a, b); }
   else {                                                   // no 3D here: lay the two pieces flat, one over the other

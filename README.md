@@ -1,20 +1,11 @@
 # FITT
 
-تطبيق خزانة ملابس قابل للتثبيت على الشاشة الرئيسية للآيفون.
+An installable wardrobe app with two interactive clothing wheels.
 
-## الاستخدام
+Open the GitHub Pages site in Safari and choose Share → Add to Home Screen. Open the app once while online to cache its files for offline use.
 
-- زر الثيم يبدّل بين واجهة العجلتين وواجهة الاستوديو.
-- زر EN / عربي يبدّل اللغة ويحفظ الاختيار على الجهاز.
-- الثيمان يستخدمان نفس القطع والسجل. الاستوديو يعرض الأحذية والإكسسوارات أيضًا.
-- صور الخزانة المجهزة موجودة في مجلد wardrobe، وبياناتها في wardrobe-data.js.
+Sound is enabled by tapping or interacting with the app. Use the Sound button to toggle it. Check the phone's media volume and silent-mode settings if sound is still inaudible.
 
-## التثبيت
+Wardrobe additions and wear history are stored locally in the browser. The included wardrobe images are publicly hosted.
 
-انشر ملفات التطبيق على استضافة HTTPS ثابتة. افتح الرابط في Safari على الآيفون، ثم اختر مشاركة ← إضافة إلى الشاشة الرئيسية. افتح التطبيق أثناء الاتصال مرة واحدة لتنزيل ملفات الاستخدام دون إنترنت.
-
-## خصوصية الملفات
-
-ملف Fits.json ومجلد 2 nd theme code ملفات مصدر محلية. صور القطع المقتطعة في wardrobe مشتقة من Fits.json. نشر هذه الصور وبياناتها في مستودع عام يجعلها متاحة للجميع. لا تنشر ملفات المصدر الأصلية مع التطبيق.
-
-عند تحديث التطبيق غيّر قيمة CACHE في sw.js لتحديث الملفات المحفوظة دون إنترنت.
+When releasing changes, update the asset version in the HTML, module imports, and service worker cache.
